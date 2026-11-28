@@ -860,10 +860,10 @@ impl ScheduleTool {
                 #[cfg(windows)]
                 let mut child = cmd.spawn().ok()?;
                 #[cfg(not(windows))]
-                let mut child = cmd.spawn().ok()?;
+                let child = cmd.spawn().ok()?;
                 #[cfg(windows)]
                 if let Some(ref guard) = job_guard {
-                    if let Err(_) = guard.assign_process(&child) {
+                    if let Err(_) = guard.assign_process(child.id()) {
                         let _ = child.kill();
                         let _ = child.wait();
                         return None;

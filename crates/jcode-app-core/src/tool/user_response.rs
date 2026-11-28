@@ -62,8 +62,8 @@ mod tests {
             stdin_request_tx: None,
             graceful_shutdown_signal: None,
             execution_mode: crate::tool::ToolExecutionMode::AgentTurn,
-        require_validator: false,
-}
+            require_validator: false,
+        }
     }
 
     #[tokio::test]

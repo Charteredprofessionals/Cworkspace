@@ -23,8 +23,8 @@ fn create_test_context() -> ToolContext {
         graceful_shutdown_signal: None,
         execution_mode: crate::tool::ToolExecutionMode::Direct,
         require_validator: false,
-    require_validator: false,
-}
+        require_validator: false,
+    }
 }
 
 struct LocalMcpConfigGuard {

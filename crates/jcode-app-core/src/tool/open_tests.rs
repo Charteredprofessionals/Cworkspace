@@ -10,8 +10,8 @@ fn make_ctx() -> ToolContext {
         graceful_shutdown_signal: None,
         require_validator: false,
         execution_mode: crate::tool::ToolExecutionMode::Direct,
-    require_validator: false,
-}
+        require_validator: false,
+    }
 }
 
 #[test]

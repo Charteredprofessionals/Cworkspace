@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, Weak};
 
 use anyhow::{Context, Result, anyhow};
+#[cfg(not(windows))]
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -155,10 +156,15 @@ impl CoworkRpc {
                         let Some(inner) = weak.upgrade() else {
                             return;
                         };
-                        let _ = CoworkRpc { inner }.emit_event(CoworkEvent::ToolInvoked {
+                        let rpc = CoworkRpc { inner };
+                        if let Err(error) = rpc.emit_event(CoworkEvent::ToolInvoked {
                             tool_call_id: event.tool_call_id,
                             tool_name: event.tool_name,
-                        });
+                        }) {
+                            crate::logging::debug(&format!(
+                                "Could not forward ToolInvoked to the desktop: {error}"
+                            ));
+                        }
                     }
                     Ok(_) => {}
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(skipped)) => {
@@ -167,7 +173,10 @@ impl CoworkRpc {
                         ));
                         continue;
                     }
-                    Err(_) => return,
+                    Err(error) => {
+                        crate::logging::debug(&format!("Cowork tool-event feed closed: {error}"));
+                        return;
+                    }
                 }
             }
         });
@@ -536,11 +545,10 @@ async fn dispatch_request(request: RpcRequest, rpc: &CoworkRpc) -> Option<Value>
                 .clamp(1, 200) as usize;
             // Parsing sessions is disk- and CPU-heavy (journal replay per
             // file) — keep it off the async dispatch path.
-            let sessions = tokio::task::spawn_blocking(move || {
-                crate::replay::list_recent_sessions(limit)
-            })
-            .await
-            .unwrap_or_default();
+            let sessions =
+                tokio::task::spawn_blocking(move || crate::replay::list_recent_sessions(limit))
+                    .await
+                    .unwrap_or_default();
             Ok(json!({ "sessions": sessions }))
         }
         "session_transcript" => {

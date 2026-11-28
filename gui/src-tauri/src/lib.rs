@@ -188,7 +188,10 @@ fn daemon_event(message: &Value) -> Option<Value> {
     if !KNOWN_EVENTS.contains(&name) {
         return None;
     }
-    let data = params.get("data").cloned().unwrap_or_else(|| params.clone());
+    let data = params
+        .get("data")
+        .cloned()
+        .unwrap_or_else(|| params.clone());
     Some(json!({ "event": name, "data": data }))
 }
 
@@ -240,9 +243,11 @@ fn launch_daemon(bridge: &Bridge) -> Result<(), String> {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         command.creation_flags(CREATE_NO_WINDOW);
-        *child_slot = Some(command.spawn().map_err(|error| {
-            format!("Could not start jcode --cowork-daemon: {error}")
-        })?);
+        *child_slot = Some(
+            command
+                .spawn()
+                .map_err(|error| format!("Could not start jcode --cowork-daemon: {error}"))?,
+        );
         Ok(())
     }
     #[cfg(not(windows))]
@@ -410,7 +415,10 @@ async fn respond_approval(
     approved: bool,
 ) -> Result<(), String> {
     let connection = ensure_connection(&app, &bridge)?;
-    connection.request("approve_tool_call", json!({ "id": id, "approved": approved }))?;
+    connection.request(
+        "approve_tool_call",
+        json!({ "id": id, "approved": approved }),
+    )?;
     Ok(())
 }
 

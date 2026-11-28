@@ -682,7 +682,10 @@ pub struct TranscriptEntry {
 
 /// Load the readable transcript of a persisted session by ID (or path).
 /// Tool calls, reasoning blocks, and empty messages are skipped.
-pub fn load_session_transcript(session_id: &str, max_entries: usize) -> Result<Vec<TranscriptEntry>> {
+pub fn load_session_transcript(
+    session_id: &str,
+    max_entries: usize,
+) -> Result<Vec<TranscriptEntry>> {
     let session = load_session(session_id)?;
     const ENTRY_TEXT_LIMIT: usize = 4000;
     let mut entries = Vec::new();

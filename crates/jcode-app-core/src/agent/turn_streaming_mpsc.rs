@@ -1021,8 +1021,8 @@ impl Agent {
                             stdin_request_tx: self.stdin_request_tx.clone(),
                             graceful_shutdown_signal: Some(self.graceful_shutdown.clone()),
                             execution_mode: ToolExecutionMode::AgentTurn,
-                        require_validator: false,
-};
+                            require_validator: false,
+                        };
                         crate::telemetry::record_tool_call();
                         let tool_result = self
                             .registry
@@ -1633,8 +1633,8 @@ impl Agent {
                     stdin_request_tx: self.stdin_request_tx.clone(),
                     graceful_shutdown_signal: Some(self.graceful_shutdown.clone()),
                     execution_mode: ToolExecutionMode::AgentTurn,
-                require_validator: false,
-};
+                    require_validator: false,
+                };
 
                 if trace {
                     eprintln!("[trace] tool_exec_start name={} id={}", tc.name, tc.id);

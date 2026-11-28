@@ -86,8 +86,21 @@ jobs:
               core.warning(`Could not query closing issue references: ${err}`);
             }
 
+            // If the Issues feature is disabled on this repository, no PR can
+            // ever link a real issue — skip the gate entirely.
+            try {
+              const repoData = await github.rest.repos.get({ owner, repo });
+              if (repoData.data.has_issues === false) {
+                core.warning('Issues are disabled on this repository; the linked-issue gate is skipped. Re-enable Issues or re-enable this workflow once issues exist.');
+                return;
+              }
+            } catch (err) {
+              core.warning(`Could not read repository metadata; proceeding with the gate: ${err}`);
+            }
+
             // Verify at least one candidate is a real issue (not a PR, not this PR).
             let linkedIssue = null;
+            let issuesDisabled = false;
             for (const num of candidates) {
               if (num === pr.number) continue;
               try {
@@ -97,8 +110,19 @@ jobs:
                   break;
                 }
               } catch (err) {
+                // 410 -> the Issues feature is disabled on this repository,
+                // so the gate cannot be satisfied by any PR; skip it.
+                if (err && err.status === 410) {
+                  issuesDisabled = true;
+                  break;
+                }
                 // 404 -> number doesn't exist; ignore and keep checking.
               }
+            }
+
+            if (issuesDisabled) {
+              core.warning('Issues are disabled on this repository; the linked-issue gate is skipped. Re-enable Issues or re-enable this workflow once issues exist.');
+              return;
             }
 
             if (!linkedIssue) {

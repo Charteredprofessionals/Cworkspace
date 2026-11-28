@@ -2683,8 +2683,9 @@ pub async fn run_cowork_task(
     let mut agent = crate::agent::Agent::new(provider, registry);
     agent.set_working_dir(&working_dir.display().to_string());
     let session_id = agent.session_id().to_owned();
-    // NOTE: the binding is load-bearing — a bare `let _ =` would drop the
-    // registrations (including the tool-event subscription) immediately.
+    // NOTE: the binding is load-bearing — a bare underscore discard would
+    // drop the registrations (including the tool-event subscription)
+    // immediately, killing desktop tool-event forwarding.
     let _registrations = rpc.register_agent_session(&session_id, roots).await?;
     let base_prompt = crate::prompt::load_base_system_prompt(Some(&working_dir));
     agent.set_system_prompt(&format!(

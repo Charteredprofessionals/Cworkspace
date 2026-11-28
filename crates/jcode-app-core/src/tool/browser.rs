@@ -969,7 +969,7 @@ async fn run_bridge_cli(
     ctx: &ToolContext,
 ) -> Result<std::result::Result<String, String>> {
     #[cfg(not(windows))]
-    {
+    let (status, stdout, stderr) = {
         let mut command = tokio::process::Command::new(bin);
         command.arg(action).arg(params_json);
         command.kill_on_drop(true);
@@ -1014,9 +1014,16 @@ async fn run_bridge_cli(
         let status = status
             .with_context(|| format!("Failed to wait for browser bridge action '{}'.", action))?;
         let stdout = String::from_utf8_lossy(&stdout).trim().to_string();
-    }
+        let stderr = String::from_utf8_lossy(&stderr).trim().to_string();
+        (status, stdout, stderr)
+    };
+    // Windows runs the bridge under a job object so a crashed or killed task
+    // cannot orphan bridge processes; the guard must outlive the child, so it
+    // is bound at function scope.
     #[cfg(windows)]
-    {
+    let _job_guard = super::win_job::WinJobGuard::new()?;
+    #[cfg(windows)]
+    let (status, stdout, stderr) = {
         let _ = (use_session, ctx);
 
         let mut command = std::process::Command::new(bin);
@@ -1026,17 +1033,16 @@ async fn run_bridge_cli(
         command.stderr(std::process::Stdio::piped());
         crate::browser::apply_bridge_browser_env(&mut command, browser);
 
-        let job_guard = super::win_job::WinJobGuard::new()?;
-        let child = command
+        let mut std_child = command
             .spawn()
             .with_context(|| format!("Failed to run browser bridge action '{}'.", action))?;
-        if let Err(error) = job_guard.assign_process(&child) {
-            let _ = child.kill();
+        if let Err(error) = _job_guard.assign_process(std_child.id()) {
+            let _ = std_child.kill();
             return Err(error.into());
         }
 
         // Convert std::process::Child to tokio::process::Child for async I/O
-        let child = tokio::process::Child::from_std(child)?;
+        let mut child = tokio::process::Child::from_std(std_child)?;
 
         let stdout_handle = child.stdout.take();
         let stderr_handle = child.stderr.take();
@@ -1063,37 +1069,9 @@ async fn run_bridge_cli(
         let status = status
             .with_context(|| format!("Failed to wait for browser bridge action '{}'.", action))?;
         let stdout = String::from_utf8_lossy(&stdout).trim().to_string();
-    }
-
-    let stdout_handle = child.stdout.take();
-    let stderr_handle = child.stderr.take();
-
-    let stdout_fut = async {
-        let mut stdout = Vec::new();
-        if let Some(mut handle) = stdout_handle {
-            use tokio::io::AsyncReadExt;
-            handle.read_to_end(&mut stdout).await.unwrap_or_default();
-        }
-        stdout
+        let stderr = String::from_utf8_lossy(&stderr).trim().to_string();
+        (status, stdout, stderr)
     };
-    let stderr_fut = async {
-        let mut stderr = Vec::new();
-        if let Some(mut handle) = stderr_handle {
-            use tokio::io::AsyncReadExt;
-            handle.read_to_end(&mut stderr).await.unwrap_or_default();
-        }
-        stderr
-    };
-
-    let (stdout, stderr, status) = tokio::join!(stdout_fut, stderr_fut, child.wait());
-
-    let status = status
-        .with_context(|| format!("Failed to wait for browser bridge action '{}'.", action))?;
-    let stdout = String::from_utf8_lossy(&stdout).trim().to_string();
-    let stderr = String::from_utf8_lossy(&stderr).trim().to_string();
-
-    #[cfg(windows)]
-    let _job_guard = job_guard;
 
     if !status.success() {
         let details = if stderr.is_empty() {
