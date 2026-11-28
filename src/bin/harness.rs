@@ -84,6 +84,7 @@ async fn main() -> Result<()> {
         stdin_request_tx: None,
         graceful_shutdown_signal: None,
         execution_mode: ToolExecutionMode::Direct,
+        require_validator: false,
     };
 
     let mut cases = Vec::new();
@@ -175,6 +176,7 @@ async fn main() -> Result<()> {
     for (idx, case) in cases.iter().enumerate() {
         let ctx = ToolContext {
             tool_call_id: format!("harness-{}", idx + 1),
+            require_validator: false,
             ..base_ctx.clone()
         };
         println!("\n== {} ({}) ==", case.name, case.label);

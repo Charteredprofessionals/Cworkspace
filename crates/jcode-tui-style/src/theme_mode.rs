@@ -506,7 +506,7 @@ mod tests {
 
     #[test]
     fn every_tui_literal_has_readable_light_text_on_default_and_tinted_panels() {
-        let literals: &[(u8, u8, u8)] = &include!("palette_literals.rs");
+        let literals: &[(u8, u8, u8)] = crate::palette_literals::PALETTE_LITERALS;
         for background in [
             Color::Reset,
             Color::Black,

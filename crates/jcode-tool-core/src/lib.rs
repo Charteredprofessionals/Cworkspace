@@ -496,7 +496,7 @@ mod tests {
         assert_ne!(first.tool_call_id, second.tool_call_id);
         assert_eq!(first.session_id, second.session_id);
         assert_eq!(first.message_id, second.message_id);
-}
+    }
 
     #[test]
     fn ensure_intent_adds_property_and_required() {

@@ -1,6 +1,7 @@
 pub mod color;
 pub mod harmony;
 pub mod palette;
+pub mod palette_literals;
 pub mod theme;
 pub mod theme_mode;
 
